@@ -76,15 +76,9 @@ function createInstrumentUI(name, options = {}) {
 
   function updateLevel() {
     const instrument = getInstrument();
-    if (!instrument || !audioContext) return;
+    if (!instrument) return;
 
-    const level = Number(levelInput.value) / 100;
-
-    instrument.output.gain.setTargetAtTime(
-      level,
-      audioContext.currentTime,
-      0.015
-    );
+    instrument.setLevel(Number(levelInput.value) / 100);
   }
 
   function stop() {

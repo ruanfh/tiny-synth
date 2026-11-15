@@ -87,10 +87,14 @@ There are three instruments available:
 - `synth.instruments.melody` (4-voice polyphony)
 - `synth.instruments.harmony` (8-voice polyphony)
 
-> **Important:** Voice levels are compensated by polyphony:
+> **Important:** Each instrument bus is that instrument's relative level divided by the sum of all three levels. Each voice is still scaled by `1 / polyphony`.
 >
 > $$
-> \text{output} \approx \frac{\text{bass}}{2} + \frac{\text{melody}}{4} + \frac{\text{harmony}}{8}
+> G_i = \frac{level_i}{level_{bass} + level_{melody} + level_{harmony}}
+> $$
+>
+> $$
+> \text{voice} = \frac{1}{\text{polyphony}}
 > $$
 
 ```js
@@ -214,6 +218,20 @@ synth.instruments.harmony.stopMany(notes);
 ```js
 synth.dispose();
 ```
+
+### Instrument level
+
+`level` is the instrument's relative weight. It is a non-negative finite number, and values above 1 are valid. Changing one level rebalances all three buses so their gains still sum to 1. If every level is 0, all three buses are silent.
+
+Note velocity still scales the individual note.
+
+```js
+synth.instruments.bass.setLevel(1);
+synth.instruments.melody.setLevel(0.8);
+synth.instruments.harmony.setLevel(0.6);
+```
+
+The defaults are `1`, `1` and `1`, so each bus starts at `1/3`.
 
 ### Configure timbre
 

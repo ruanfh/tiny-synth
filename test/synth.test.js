@@ -672,6 +672,71 @@ test("invalid fadeTime does not change notes in stopAll", () => {
     });
 });
 
+test("normalizes default instrument levels to one third each", () => {
+    withTestSynth(({ synth, audioContext, timers }) => {
+        assert.equal(audioContext.gains[1].gain.value, 1 / 3);
+        assert.equal(audioContext.gains[2].gain.value, 1 / 3);
+        assert.equal(audioContext.gains[3].gain.value, 1 / 3);
+
+        synth.dispose();
+        timers.runAll();
+    });
+});
+
+test("rebalances every instrument bus when one level changes", () => {
+    withTestSynth(({ synth, audioContext, timers }) => {
+        synth.instruments.melody.setLevel(1);
+
+        assert.equal(audioContext.gains[1].gain.value, 1 / 3);
+        assert.equal(audioContext.gains[2].gain.value, 1 / 3);
+        assert.equal(audioContext.gains[3].gain.value, 1 / 3);
+
+        synth.instruments.melody.setLevel(2);
+
+        assert.equal(audioContext.gains[1].gain.value, 1 / 4);
+        assert.equal(audioContext.gains[2].gain.value, 1 / 2);
+        assert.equal(audioContext.gains[3].gain.value, 1 / 4);
+
+        synth.dispose();
+        timers.runAll();
+    });
+});
+
+test("silences every instrument bus when all levels are zero", () => {
+    withTestSynth(({ synth, audioContext, timers }) => {
+        synth.instruments.bass.setLevel(0);
+        synth.instruments.melody.setLevel(0);
+        synth.instruments.harmony.setLevel(0);
+
+        assert.equal(audioContext.gains[1].gain.value, 0);
+        assert.equal(audioContext.gains[2].gain.value, 0);
+        assert.equal(audioContext.gains[3].gain.value, 0);
+
+        synth.dispose();
+        timers.runAll();
+    });
+});
+
+test("rejects invalid instrument levels", () => {
+    withTestSynth(({ synth, audioContext, timers }) => {
+        synth.instruments.melody.setLevel(2);
+
+        for (const level of [-0.1, NaN, Infinity]) {
+            assert.throws(
+                () => synth.instruments.melody.setLevel(level),
+                RangeError
+            );
+        }
+
+        assert.equal(audioContext.gains[1].gain.value, 1 / 4);
+        assert.equal(audioContext.gains[2].gain.value, 1 / 2);
+        assert.equal(audioContext.gains[3].gain.value, 1 / 4);
+
+        synth.dispose();
+        timers.runAll();
+    });
+});
+
 test("stops a note before its scheduled start time", () => {
     withTestSynth(({ synth, audioContext, timers }) => {
         const note = synth.instruments.melody.play(440, 1, 2);
